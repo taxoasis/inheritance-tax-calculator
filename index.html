@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>상속세 시뮬레이터 | 백기현 상속증여전문 세무사</title>
+<title>상속세 시뮬레이터</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap');
 
@@ -698,6 +698,29 @@
     el.value = formatPhone(digits);
     el.setSelectionRange(el.value.length, el.value.length);
   });
+  /* 연락처 공란 저장 버그 수정: 과거에는 저장 시 dataset.raw만 읽어서, 모바일
+     자동완성/제안칩 선택, 카카오톡 등 인앱브라우저, 뒤로가기(bfcache) 복원처럼
+     표준 input 이벤트가 안 붙는 입력 경로에서는 dataset.raw가 비어 있어도
+     화면상 값(el.value)은 정상인데 저장값만 공란이 되는 문제가 있었다.
+     이제는 "저장/검증에 쓰는 연락처는 반드시 이 함수 하나로만 읽는다"는
+     단일 기준(single source of truth)으로 바꿔서, dataset.raw가 비어 있으면
+     그 순간 el.value에서 다시 추출하도록 해 어떤 입력 경로든 화면에 보이는
+     번호가 그대로 저장되게 한다. */
+  function getHeirPhoneDigits(){
+    const el = $('heirPhone');
+    const digits = (el.dataset.raw || el.value.replace(/\D/g,'')).slice(0,11);
+    el.dataset.raw = digits;
+    return digits;
+  }
+  function syncHeirPhoneDisplay(){
+    const el = $('heirPhone');
+    el.value = formatPhone(getHeirPhoneDigits());
+  }
+  // input 이벤트 없이 change만 발생하는 자동완성/제안칩 입력 보강
+  $('heirPhone').addEventListener('change', syncHeirPhoneDisplay);
+  // 뒤로가기로 페이지가 캐시(bfcache)에서 복원되면 value는 복원되지만
+  // dataset의 커스텀 속성은 복원되지 않는 경우가 있어 재동기화
+  window.addEventListener('pageshow', syncHeirPhoneDisplay);
 
   /* ---------- intro / gate validation ---------- */
   function clearFieldError(id){ const f=$('field-'+id); if(f) f.classList.remove('invalid'); }
@@ -707,7 +730,7 @@
     ['decedentName','heirName','heirPhone','agreePrivacy'].forEach(clearFieldError);
     const decedent = $('decedentName').value.trim();
     const heir = $('heirName').value.trim();
-    const phoneDigits = $('heirPhone').dataset.raw || $('heirPhone').value.replace(/\D/g,'');
+    const phoneDigits = getHeirPhoneDigits();
     if(!decedent){ setFieldError('decedentName'); ok=false; }
     if(!heir){ setFieldError('heirName'); ok=false; }
     if(!phoneDigits || phoneDigits.length<10){ setFieldError('heirPhone'); ok=false; }
@@ -718,7 +741,7 @@
     $('cs-decedent').textContent = $('decedentName').value.trim() || '-';
     $('cs-death').textContent = $('deathDate').value || '미입력';
     $('cs-heir').textContent = $('heirName').value.trim() || '-';
-    $('cs-phone').textContent = formatPhone($('heirPhone').dataset.raw||'');
+    $('cs-phone').textContent = formatPhone(getHeirPhoneDigits());
     $('doneScreen').style.display = 'none';
     $('introScreen').style.display = 'none';
     $('appScreen').style.display = '';
@@ -1019,7 +1042,7 @@
       decedentName: $('decedentName').value.trim(),
       deathDate: $('deathDate').value,
       heirName: $('heirName').value.trim(),
-      heirPhone: formatPhone($('heirPhone').dataset.raw||''),
+      heirPhone: formatPhone(getHeirPhoneDigits()),
       heirTypeLabel: heirType.options[heirType.selectedIndex].text,
       realEstate, listedStock, unlistedStock, financialAsset, deathInsurance, retirement, otherAsset, totalEstate,
       nonTaxable, dues, funeralApplied, funeral2, finDebt, nonFinDebt, debt,
