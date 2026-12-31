@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>상속세 시뮬레이터</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap');
@@ -226,6 +226,7 @@
 </style>
 </head>
 <body>
+
 <div class="wrap">
 
   <header class="top">
@@ -400,54 +401,51 @@
         </div>
 
         <div class="card">
-          <h2><span class="n">03</span> 상속인 구성 · 배우자공제</h2>
-          <p class="desc">배우자 상속공제는 실제 상속액과 법정상속분 상당액 중 작은 금액(최소 5억, 최대 30억)입니다. (상증법 §19)</p>
-          <div class="field-row single">
+          <h2><span class="n">03</span> 상속인 구성</h2>
+          <p class="desc">상속인 수와 배우자 포함 여부만 입력하면, 다음 단계에서 민법 §1009 법정상속분에 따라 배우자상속공제 한도액을 자동으로 계산합니다.</p>
+          <div class="field-row">
             <div class="field">
-              <label>상속인 구성 유형</label>
-              <select id="heirType">
-                <option value="spouse_children" selected>배우자 + 직계비속(자녀)</option>
-                <option value="spouse_only">배우자 단독상속 (자녀·직계존속 없음)</option>
-                <option value="spouse_parents">배우자 + 직계존속(자녀 없음)</option>
-                <option value="no_spouse">배우자 없음</option>
-              </select>
+              <label>상속인은 총 몇 명인가요? <span class="tag">포기자 포함</span></label>
+              <input type="number" id="heirCount" value="3" min="1" max="20" step="1">
+              <div class="hint">법정상속분은 상속을 포기한 사람도 포기하지 않은 것으로 보고 계산하므로(상증법 §19①1호), 포기자가 있다면 포함해서 입력해주세요.</div>
+            </div>
+            <div class="field">
+              <label>상속인 중 배우자가 포함되어 있나요?</label>
+              <div class="check-row" style="margin-top:8px;">
+                <input type="checkbox" id="hasSpouseCheck" checked>
+                <label for="hasSpouseCheck" style="margin:0; font-size:12.8px;">배우자 포함 (생존배우자 있음)</label>
+              </div>
+              <div class="hint">배우자가 실제로 상속받지 않아도 생존배우자이면 최소 5억원은 공제됩니다. §19④</div>
             </div>
           </div>
-          <div class="field-row" id="spouseFields">
+        </div>
+
+        <div class="card">
+          <h2><span class="n">04</span> 기본공제 · 배우자상속공제 한도액</h2>
+          <p class="desc">기본공제(일괄공제) 5억원과, 03단계 상속인 구성을 민법 §1009 법정상속분에 대입해 계산한 배우자상속공제 한도액을 자동으로 보여드립니다. (상증법 §19, 같은 법 시행령 §17)</p>
+          <div class="total-echo"><span>기본공제 (일괄공제)</span><b class="num">500,000,000원</b></div>
+          <div class="hint">상속인이 배우자 단독뿐인 경우 등 일괄공제 선택이 불가능하면 08단계 최종 결과에서 기초공제+인적공제 기준으로 다시 계산됩니다.</div>
+          <div class="total-echo" style="margin-top:8px;"><span>배우자상속공제 한도액 (자동계산)</span><b id="echo-spouseLimit" class="num">0원</b></div>
+          <div class="krw-echo" id="spouse-legal-hint"></div>
+          <div class="hint" style="margin-top:10px;">※ 위 배우자상속공제 한도액은 법정지분대로 계산한 금액이며, 실제 재산분할 결과에 따라 달라질 수 있습니다.</div>
+        </div>
+
+        <div class="card">
+          <h2><span class="n">05</span> 자녀 및 그 밖의 인적공제 대상</h2>
+          <p class="desc">자녀공제(1인당 5천만원)·미성년자공제(1천만원×잔여연수)·연로자공제(65세↑ 1인당 5천만원)·장애인공제(1천만원×기대여명)를 자동 계산합니다. (상증법 §20)</p>
+          <div class="field-row">
             <div class="field">
-              <label>배우자 상속여부</label>
-              <select id="spouseInherits">
-                <option value="yes" selected>예 (상속받음)</option>
-                <option value="no">아니오 (상속받지 않음)</option>
-              </select>
-              <div class="hint">상속받지 않아도 생존배우자이면 최소 5억원은 공제됩니다.</div>
-            </div>
-            <div class="field">
-              <label>배우자가 실제 상속받은 금액</label>
-              <div class="unit-input"><input type="text" inputmode="numeric" class="money-input" id="spouseActual"><span>원</span></div>
-            </div>
-            <div class="field" id="parentCountField" style="display:none;">
-              <label>직계존속(부모) 생존 수</label>
-              <input type="number" id="parentCount" value="1" min="1" max="2" step="1">
-            </div>
-            <div class="field">
-              <label>배우자 나이</label>
+              <label>배우자 나이 <span class="tag">장애인공제용</span></label>
               <input type="number" id="spouseAge" value="60" min="0" max="120" step="1">
             </div>
             <div class="field">
               <label>배우자 장애인 여부</label>
-              <div class="check-row" style="margin:2px 0 0;">
+              <div class="check-row" style="margin-top:8px;">
                 <input type="checkbox" id="spouseDisabled">
                 <label for="spouseDisabled" style="margin:0; font-size:12.8px;">장애인공제 대상</label>
               </div>
             </div>
           </div>
-          <div class="krw-echo" id="spouse-legal-hint"></div>
-        </div>
-
-        <div class="card">
-          <h2><span class="n">04</span> 자녀 및 그 밖의 인적공제 대상</h2>
-          <p class="desc">자녀공제(1인당 5천만원)·미성년자공제(1천만원×잔여연수)·연로자공제(65세↑ 1인당 5천만원)·장애인공제(1천만원×기대여명)를 자동 계산합니다. (상증법 §20)</p>
           <table class="heirs" id="heirTable">
             <thead><tr><th class="type">구분</th><th class="age">나이</th><th class="dis">장애</th><th></th></tr></thead>
             <tbody id="heirRows"></tbody>
@@ -456,7 +454,7 @@
         </div>
 
         <div class="card">
-          <h2><span class="n">05</span> 금융재산공제 · 동거주택공제</h2>
+          <h2><span class="n">06</span> 금융재산공제 · 동거주택공제</h2>
           <div class="field-row">
             <div class="field">
               <label>금융재산 상속공제 대상액 <span class="tag">자동계산</span></label>
@@ -476,7 +474,7 @@
         </div>
 
         <div class="card">
-          <h2><span class="n">06</span> 고급 옵션</h2>
+          <h2><span class="n">07</span> 고급 옵션</h2>
           <details class="adv" open>
             <summary>가업상속공제 · 사전증여 · 세대생략할증 · 신고기한</summary>
             <div class="adv-body">
@@ -541,7 +539,7 @@
 
       <!-- STEP 2: CALCULATION RESULT (hidden until 예상세액계산하기 클릭) -->
       <div class="summary-col" id="resultsSection" style="display:none;">
-        <h2 class="section-title"><span class="n">07</span> 계산 결과</h2>
+        <h2 class="section-title"><span class="n">08</span> 계산 결과</h2>
 
         <div class="headline">
           <div class="label">예상 납부세액 (자진신고 기준)</div>
@@ -680,7 +678,7 @@
   const MONEY_DEFAULTS = {
     realEstate:1000000000, listedStock:200000000, unlistedStock:0, financialAsset:200000000, deathInsurance:100000000, retirement:0, otherAsset:0,
     nonTaxable:0, dues:0, funeral:10000000, funeral2:0, finDebt:0, nonFinDebt:0,
-    spouseActual:750000000, houseValue:0, bizValue:0, giftAdd:0, giftCredit:0
+    houseValue:0, bizValue:0, giftAdd:0, giftCredit:0
   };
   Object.keys(MONEY_DEFAULTS).forEach(id=>{ const el=$(id); if(el) formatMoneyEl(el, MONEY_DEFAULTS[id]); });
 
@@ -844,25 +842,6 @@
   });
 
   /* ---------- conditional field toggles ---------- */
-  const heirType = $('heirType');
-  const parentCountField = $('parentCountField');
-  const spouseFields = $('spouseFields');
-  function refreshHeirTypeUI(){
-    const v = heirType.value;
-    spouseFields.style.display = (v==='no_spouse') ? 'none' : '';
-    parentCountField.style.display = (v==='spouse_parents') ? '' : 'none';
-  }
-  heirType.addEventListener('change', ()=>{ refreshHeirTypeUI(); recompute(); });
-  refreshHeirTypeUI();
-
-  $('spouseInherits').addEventListener('change', function(){
-    const no = this.value === 'no';
-    const actualEl = $('spouseActual');
-    actualEl.disabled = no;
-    if(no) formatMoneyEl(actualEl, 0);
-    recompute();
-  });
-
   $('houseCheck').addEventListener('change', function(){ $('houseValue').disabled = !this.checked; if(!this.checked) formatMoneyEl($('houseValue'),0); recompute(); });
   $('bizCheck').addEventListener('change', function(){
     $('bizValue').disabled = !this.checked; $('bizYears').disabled = !this.checked;
@@ -877,12 +856,11 @@
   });
 
   function legalSpouseShare(){
-    const type = heirType.value;
-    const childCount = readHeirs().filter(h=>h.type==='child').length;
-    if(type==='spouse_only') return 1;
-    if(type==='spouse_children'){ const n=Math.max(childCount,0); return 1.5/(n+1.5); }
-    if(type==='spouse_parents'){ const n=Math.max(parseInt($('parentCount').value)||1,1); return 1.5/(n+1.5); }
-    return 0;
+    if(!$('hasSpouseCheck').checked) return 0;
+    const total = Math.max(parseInt($('heirCount').value)||1, 1);
+    const others = Math.max(total-1, 0);
+    if(others===0) return 1; // 배우자 단독상속 (민법 §1009)
+    return 1.5/(others+1.5);
   }
 
   const DEDUCTION_COLORS = ['#2F3F66','#A23B2E','#C98A3E','#3C6E4A','#7A5AA8'];
@@ -925,26 +903,29 @@
       if(h.disabled) disabledDed += 10000000*disabledYears(h.age);
     });
     const spouseAge = parseFloat($('spouseAge').value)||0;
-    const hasSpouse = heirType.value!=='no_spouse';
+    const hasSpouse = $('hasSpouseCheck').checked;
     if(hasSpouse && $('spouseDisabled').checked) disabledDed += 10000000*disabledYears(spouseAge);
     const personalTotal = childDed+minorDed+elderDed+disabledDed;
 
+    const totalHeirsCount = Math.max(parseInt($('heirCount').value)||1, 1);
+    const spouseOnly = hasSpouse && totalHeirsCount<=1;
     let basicPlusPersonal = 200000000 + personalTotal;
     let baseDeduction, lumpUsed=false;
-    if(heirType.value==='spouse_only'){ baseDeduction = basicPlusPersonal; }
+    if(spouseOnly){ baseDeduction = basicPlusPersonal; }
     else{ baseDeduction = Math.max(basicPlusPersonal, 500000000); lumpUsed = baseDeduction===500000000 && basicPlusPersonal<500000000; }
-    $('l-deduction-note').textContent = heirType.value==='spouse_only' ? ' (기초+인적공제, 일괄공제 선택불가)' : (lumpUsed ? ' (일괄공제 5억원 선택)' : ' (기초+인적공제 선택)');
+    $('l-deduction-note').textContent = spouseOnly ? ' (기초+인적공제, 일괄공제 선택불가)' : (lumpUsed ? ' (일괄공제 5억원 선택)' : ' (기초+인적공제 선택)');
 
-    const spouseInherits = $('spouseInherits').value !== 'no';
-    let spouseDed = 0, legalHint = '', legalAmount = 0;
+    let spouseDed = 0, legalHint = '', legalAmount = 0, spouseLimit = 0;
+    const netForSpouseLimit = Math.max(0, totalEstate - nonTaxable - dues - funeralApplied - funeral2 - debt);
     if(hasSpouse){
       const share = legalSpouseShare();
-      legalAmount = share*totalEstate;
-      const actual = spouseInherits ? numVal('spouseActual') : 0;
-      spouseDed = (actual < 500000000) ? 500000000 : Math.min(actual, legalAmount, 3000000000);
-      legalHint = `법정상속분 비율 ${(share*100).toFixed(1)}% · 상당액 약 ${toKoreanUnit(legalAmount)} (간이 산정, 특별수익 미반영)`;
+      legalAmount = share*netForSpouseLimit;
+      spouseLimit = Math.min(legalAmount, 3000000000);
+      spouseDed = Math.max(500000000, spouseLimit);
+      legalHint = `배우자 법정상속분 비율 ${(share*100).toFixed(1)}% · 채무 등 차감 후 가액 ${fmt(netForSpouseLimit)}원 × 비율 = 한도액 약 ${toKoreanUnit(spouseLimit)} (30억원 한도 반영, 사전증여·특별수익 미반영 간이 산정)`;
     }
     $('spouse-legal-hint').textContent = legalHint;
+    $('echo-spouseLimit').textContent = hasSpouse ? (fmt(spouseLimit)+'원 ('+toKoreanUnit(spouseLimit)+')') : '해당없음 (배우자 없음)';
 
     const finBase = Math.max(0, listedStock + financialAsset + deathInsurance - finDebt);
     $('echo-finbase').textContent = fmt(finBase)+'원';
@@ -976,30 +957,10 @@
     $('out-effRate').textContent = totalEstate>0 ? (finalTax/totalEstate*100).toFixed(1)+'%' : '0.0%';
     $('out-bracket').textContent = bracketIdx>=0 ? (BRACKETS[bracketIdx].rate*100).toFixed(0)+'%' : '비과세';
 
-    /* ---------- 배우자상속공제 최대한도 적용 시 예상세액(참고용 비교) ---------- */
-    let maxSpouseDed = spouseDed, maxFinalTax = finalTax, spouseSaving = 0;
-    const spouseMaxSection = $('spouseMaxSection');
-    if(hasSpouse){
-      spouseMaxSection.style.display = '';
-      maxSpouseDed = Math.max(500000000, Math.min(legalAmount, 3000000000));
-      if(maxSpouseDed > spouseDed){
-        const maxDeductionTotal = Math.min(baseDeduction + maxSpouseDed + finDed + houseDed + bizDed, taxBase0);
-        const maxTaxableBase = Math.max(0, taxBase0 - maxDeductionTotal);
-        const { tax: maxCalcTaxAmt } = calcTax(maxTaxableBase);
-        const maxSkipGenAmt = $('skipGenCheck').checked ? maxCalcTaxAmt * ($('skipGenMinor').checked ? 0.4 : 0.3) : 0;
-        const maxTaxWithSurcharge = Math.max(0, maxCalcTaxAmt) + maxSkipGenAmt;
-        const maxReportCredit = $('onTimeFiling').checked ? maxTaxWithSurcharge*0.03 : 0;
-        const maxGiftCredit = Math.min(giftCreditIn, Math.max(0, maxTaxWithSurcharge-maxReportCredit));
-        maxFinalTax = Math.max(0, maxTaxWithSurcharge - maxReportCredit - maxGiftCredit);
-      }
-      spouseSaving = Math.max(0, finalTax - maxFinalTax);
-      $('sm-cur-ded').textContent = fmt(spouseDed)+'원';
-      $('sm-max-ded').textContent = fmt(maxSpouseDed)+'원';
-      $('sm-max-tax').textContent = fmt(maxFinalTax)+'원';
-      $('sm-save').textContent = (spouseSaving>0 ? '최대 약 ' : '') + fmt(spouseSaving)+'원' + (spouseSaving<=0 ? ' (이미 최대한도 적용 중)' : '');
-    } else {
-      spouseMaxSection.style.display = 'none';
-    }
+    /* 배우자공제가 03·04단계의 법정지분 한도액을 그대로 적용하는 방식으로 바뀌어
+       "최대한도 적용 시"와 "현재 입력" 간 차이가 항상 0이 되므로 이 비교 패널은 더 이상 노출하지 않는다. */
+    const maxSpouseDed = spouseDed, maxFinalTax = finalTax, spouseSaving = 0;
+    $('spouseMaxSection').style.display = 'none';
 
     $('l-total').textContent = fmt(totalEstate)+'원';
     $('l-minus1').textContent = fmt(nonTaxable+dues+funeralApplied+funeral2+debt)+'원';
@@ -1017,7 +978,7 @@
     [...bTbody.children].forEach((tr,i)=> tr.classList.toggle('active', i===bracketIdx));
 
     const segs = [
-      {label: heirType.value==='spouse_only' ? '기초+인적공제' : (lumpUsed?'일괄공제':'기초+인적공제'), val: baseDeduction},
+      {label: spouseOnly ? '기초+인적공제' : (lumpUsed?'일괄공제':'기초+인적공제'), val: baseDeduction},
       {label:'배우자공제', val: spouseDed},
       {label:'금융재산공제', val: finDed},
       {label:'동거주택공제', val: houseDed},
@@ -1043,11 +1004,11 @@
       deathDate: $('deathDate').value,
       heirName: $('heirName').value.trim(),
       heirPhone: formatPhone(getHeirPhoneDigits()),
-      heirTypeLabel: heirType.options[heirType.selectedIndex].text,
+      heirTypeLabel: (hasSpouse ? ('상속인 '+totalHeirsCount+'명 (배우자 포함)') : ('상속인 '+totalHeirsCount+'명 (배우자 없음)')),
       realEstate, listedStock, unlistedStock, financialAsset, deathInsurance, retirement, otherAsset, totalEstate,
       nonTaxable, dues, funeralApplied, funeral2, finDebt, nonFinDebt, debt,
-      spouseInheritsLabel: hasSpouse ? ($('spouseInherits').value==='no'?'아니오':'예') : '해당없음',
-      spouseActual: hasSpouse ? (spouseInherits?numVal('spouseActual'):0) : 0,
+      spouseInheritsLabel: hasSpouse ? '예 (법정지분 가정)' : '해당없음',
+      spouseActual: hasSpouse ? spouseDed : 0,
       childCount, minorDed, elderDed, disabledDed,
       finBase, finDed, houseValue: houseDed>0?numVal('houseValue'):0,
       bizValue: bizDed>0?numVal('bizValue'):0,
@@ -1121,5 +1082,6 @@
   recompute();
 })();
 </script>
+
 </body>
 </html>
